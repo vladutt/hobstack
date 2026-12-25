@@ -734,6 +734,9 @@ export async function workspaceView(root, projectId, route) {
       ? el("span", { class: "tab-badge", title: `${bsBadge} ${bsBadge === 1 ? "topic waits" : "topics wait"} on you` }, bsBadge) : null)),
       ...projectTabLinks(projectId, state.project, state.tab === "mod" ? `${state.mod.slug}.${state.mod.id}` : null));
     for (const [id, body] of Object.entries(bodies)) body.hidden = id !== state.tab;
+    // Done fits the window only while the board is on screen: refit when you come back to Tasks
+    if (state.tab === "tasks" && fitTab !== "tasks" && state.project) refitDone();
+    fitTab = state.tab;
     const panel = state.panel;
     panelTabs.replaceChildren(...[["details", "Details"], ["chat", "Chat"]].map(([id, label]) =>
       el("button", {
@@ -1041,6 +1044,54 @@ export async function workspaceView(root, projectId, route) {
       ...stages.map((s) => column(s.name, inCol("s" + s.id), byId, s, { add: true, target: "stage:" + s.id })),
       std(2), std(3));
     boardHint.hidden = stages.length > 0;
+    fitDone();
+  }
+
+  // fitDone: the Done column shows only the cards that fit, so the board does not scroll the page: it drops its last
+  // cards while the page scrolls and Done is longer than every other column (those may scroll it); the rest go under
+  // "Show N more". Nothing is trimmed after Show more, with a search, or while the board is not on screen.
+  let fitTab = null, fitTimer = 0, fitWidth = 0;
+  // refitDone: redraws the board (all the cards up to the page size) so fitDone measures again; on a resize of the window or the board
+  function refitDone() {
+    clearTimeout(fitTimer);
+    fitTimer = setTimeout(() => { if (!gone() && state.project && state.doneShown !== Infinity) renderBoard(); }, 120);
+  }
+  const fitObserver = new ResizeObserver(() => {
+    const w = Math.round(board.clientWidth);
+    if (w && w !== fitWidth) { fitWidth = w; refitDone(); } // the width changes the cards' height (the agent panel opens / closes)
+  });
+  fitObserver.observe(board);
+  window.addEventListener("resize", refitDone);
+
+  function fitDone(tries = 0) {
+    if (state.doneShown === Infinity || state.query.trim() || state.tab !== "tasks") return;
+    const col = board.querySelector('.col[data-target="done"]');
+    if (!col) return;
+    // not on screen yet, or still drawn hidden behind the page it replaces (app.js .view-pending: the old page counts in the
+    // scroll height): measure once the transition is over
+    if (!board.isConnected || !board.offsetParent || board.closest(".view-pending")) {
+      if (tries < 40) setTimeout(() => { if (!gone()) fitDone(tries + 1); }, 100);
+      return;
+    }
+    const cards = col.querySelector(".col-cards");
+    const total = Number(col.dataset.total) || 0;
+    // a taller other column scrolls the page anyway: Done may reach its bottom
+    let floor = 0;
+    for (const other of [...board.querySelectorAll(".col"), needsBox]) {
+      if (other !== col && !other.hidden) floor = Math.max(floor, other.getBoundingClientRect().bottom);
+    }
+    const page = document.scrollingElement;
+    const overflows = () => page.scrollHeight > page.clientHeight && col.getBoundingClientRect().bottom > floor;
+    const shown = [...cards.children].filter((c) => !c.matches(".col-more, .col-add"));
+    let kept = shown.length;
+    const more = () => cards.querySelector(".col-more");
+    // keep at least 3 cards, so Done never looks empty on a short window
+    while (kept > 3 && overflows()) {
+      shown[--kept].remove();
+      const hidden = total - kept;
+      if (more()) more().textContent = `Show ${hidden} more`;
+      else cards.append(el("button", { type: "button", class: "col-more", onclick: () => { state.doneShown = Infinity; renderBoard(); } }, `Show ${hidden} more`));
+    }
   }
 
   // doneGroups: the groups in Done, from the complete groups (tree + thread): only the finished members remain.
@@ -1076,7 +1127,7 @@ export async function workspaceView(root, projectId, route) {
     const target = opts.target || null;
     return el("div", {
       class: "col" + (items.length ? "" : " empty-col"),
-      "data-target": target || "", "data-title": title,
+      "data-target": target || "", "data-title": title, "data-total": opts.page ? items.length : null,
       // preventDefault on dragover = a card can be dropped here
       ondragover: (e) => {
         if (stageDrag && stage) { stageDragOver(e, stage); return; }
@@ -2557,6 +2608,9 @@ export async function workspaceView(root, projectId, route) {
   const cleanup = () => {
     disposed = true;
     devbar.destroy();
+    fitObserver.disconnect();
+    window.removeEventListener("resize", refitDone);
+    clearTimeout(fitTimer);
     taskForm?.close();
     offMods();
     modTab.destroy();

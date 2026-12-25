@@ -127,6 +127,17 @@ export function firstStopped(services) {
 }
 
 // serviceStatus: the table's status text.
+// projectState: whether the folder's compose project is up, for the Docker panel's head: "running" (every service up),
+// "partly running · 2 of 5", "stopped" (none up) or "not started" (no container yet); kind ok / partial / bad / idle.
+export function projectState(services) {
+  const list = services || [];
+  const up = list.filter((s) => s.state === "running" || s.state === "restarting").length;
+  if (!list.length || list.every((s) => !s.state)) return { kind: "idle", text: "not started" };
+  if (up === list.length) return { kind: "ok", text: "running" };
+  if (up === 0) return { kind: "bad", text: "stopped" };
+  return { kind: "partial", text: `partly running · ${up} of ${list.length}` };
+}
+
 export function serviceStatus(s) {
   if (s.state === "exited" || s.state === "dead") return s.exitCode ? `stopped (exit ${s.exitCode})` : "stopped";
   if (!s.state) return "not started";

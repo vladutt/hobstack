@@ -1,15 +1,15 @@
-// devbar-docker.js: the Docker panel of the status bar (devbar.js): the daemon, the active profile (the picker,
+// devbar-docker.js: the Docker panel of the status bar (devbar.js): whether the project is up, the active profile (the picker,
 // devbar-picker.js), the services with port / status / since and Logs, the stopped service's last log line, Start /
 // Restart all / Ask <agent> to fix it / Stop all. Data: GET /api/projects/{id}/docker/{folder}.
 import { api } from "./api.js";
 import { el, toast } from "./ui.js";
 import { confirmDialog } from "./dialog.js";
 import { devIcon, runAction, panelCache } from "./devbar.js";
-import { ago, duration, askText, firstStopped, serviceStatus } from "./devbar-logic.js";
+import { ago, duration, askText, firstStopped, serviceStatus, projectState } from "./devbar-logic.js";
 
+// the head shows the project's state while Docker runs (projectState), these only when it does not
 const DAEMON = {
-  running: "daemon running",
-  down: "daemon not running",
+  down: "Docker is not running",
   missing: "Docker is not installed",
   compose_v1: "Docker Compose v2 needed",
 };
@@ -85,7 +85,12 @@ export function dockerPanel(ctx) {
 
     const head = el("div", { class: "devbar-panel-head" },
       devIcon("cube"), el("strong", {}, "Docker"),
-      el("span", { class: "devbar-daemon " + (daemon === "running" ? "ok" : "bad") }, el("span", { class: "devbar-dot" }), DAEMON[daemon] || daemon),
+      daemon !== "running"
+        ? el("span", { class: "devbar-daemon bad" }, el("span", { class: "devbar-dot" }), DAEMON[daemon] || daemon)
+        : files.length ? (() => {
+          const st = projectState(data.services);
+          return el("span", { class: "devbar-daemon " + st.kind }, el("span", { class: "devbar-dot" }), st.text);
+        })() : null,
       el("span", { class: "grow" }),
       files.length && daemon === "running" ? el("button", { type: "button", class: "devbar-profile-btn", title: "Choose what starts",
         onclick: () => openPicker() },

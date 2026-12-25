@@ -111,3 +111,12 @@ test("firstStopped prefers an error exit; serviceStatus", () => {
   assert.equal(serviceStatus({ state: "running" }), "running");
   assert.equal(serviceStatus({ state: "" }), "not started");
 });
+
+test("projectState tells whether the compose project is up", async () => {
+  const { projectState } = await import("../../internal/web/static/js/devbar-logic.js");
+  assert.deepEqual(projectState([]), { kind: "idle", text: "not started" });
+  assert.deepEqual(projectState([{ state: "" }, { state: "" }]), { kind: "idle", text: "not started" });
+  assert.deepEqual(projectState([{ state: "running" }, { state: "restarting" }]), { kind: "ok", text: "running" });
+  assert.deepEqual(projectState([{ state: "exited" }, { state: "" }]), { kind: "bad", text: "stopped" });
+  assert.deepEqual(projectState([{ state: "running" }, { state: "exited" }, { state: "" }]), { kind: "partial", text: "partly running · 1 of 3" });
+});

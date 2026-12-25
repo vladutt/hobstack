@@ -75,6 +75,8 @@ body:has(.devbar-panel, .devbar-modal) .hs-assistant-button { visibility: hidden
 .devbar-daemon { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; }
 .devbar-daemon.ok { color: var(--green); }
 .devbar-daemon.bad { color: var(--red); }
+.devbar-daemon.partial { color: var(--amber); }
+.devbar-daemon.idle { color: var(--muted); }
 .devbar-profile-btn { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 10px; border-radius: 8px;
   border: 1px solid var(--purple); background: transparent; color: var(--purple); font: inherit; font-size: 12.5px; cursor: pointer; }
 .devbar-profile-btn strong { color: var(--text); }

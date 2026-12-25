@@ -7,7 +7,7 @@ Open it: `#/p/{project}/tasks` (the Tasks section; it is also what `#/p/{project
 ## Columns
 Needs you (things waiting for you, see Needs you) | Queued | In progress | your own columns (see Stages) | Review | Done.
 - Blocked tasks sit in Review with a red "Blocked" line.
-- Done shows the latest 12; "Show N more" brings the rest. The search box (title or T-number) filters every column.
+- Done shows the latest cards that fit on the screen (at most 12, at least 3), so the board does not scroll unless another column is long; "Show N more" brings the rest. The search box (title or T-number) filters every column.
 - Filter by assignee: the "Filter" control (Everyone or one agent).
 - The buttons above the board: **Columns** (your own columns), **↻ Recurring** (recurring tasks), **Deleted (N)**
   (deleted tasks, with Restore).

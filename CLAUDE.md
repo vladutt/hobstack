@@ -111,7 +111,7 @@ row with prefix "tool:web" (store.AddToolGrant / ToolGrants; CommandGrants skips
 or chat, the agent's web cards there closed) and "Allow web for <agent>" (POST .../enable-web, team.EnableTool "web"); both wake the agent. The task window (task-modal.js) shows every open access
 request of the task under the summary (not only need_command cards), decided there with the same buttons.
 Done (UI redesign after the mockups in ../screenshots): cool slate theme + Figtree font (static/fonts); top bar (ui.topbar)
-instead of the sidebar; Projects as a table; on a project the board is full width with "Needs you" as the first column, Done with "Show N more";
+instead of the sidebar; Projects as a table; on a project the board is full width with "Needs you" as the first column, Done with "Show N more" (workspace.js fitDone: only the latest cards that fit, at most 12 and at least 3, so the page scrolls only when another column is taller; refit on resize);
 the chat and the agent's details in a side panel that closes (state in localStorage "hobstack-drawer"); the task modal in
 two columns (content + details); avatars colored by name (ui.toneOf, amber = root); the canvas fits the nodes.
 The team sits on the top bar's first row (see two-row navigation below; click = chat with the agent); over TEAM_SHOWN (5)
@@ -1100,7 +1100,7 @@ active profile kept), PUT /docker/{folder}/active, /api/projects/{id}/compose-pr
 publishes SSE devstate to every project on the checkout. The guard: an action is refused (409 "An agent is working in <folder>: wait until it
 finishes (or Stop it).") while a run or a B hook works in the same checkout (team.WorkingIn, hooks RunningDirs), and team.HoldFolder holds new runs
 there (Reconcile's busy) while the action runs; HoldFolder takes t.work, so a run start in flight finishes first and is then refused; Fetch is never held. Agents get "Local services: start them with `docker compose ...`" in the turn
-(team/devstate_turn.go) when the folder's active profile has for_agents. Help page internal/assistant/help/git-and-docker.md.
+(team/devstate_turn.go) when the folder's active profile has for_agents. The Docker panel's head says whether the project is up (devbar-logic.js projectState: running / partly running · N of M / stopped / not started), not the daemon; the daemon only when it is down or missing. Help page internal/assistant/help/git-and-docker.md.
 Next (separate sub-projects, each with spec + plan):
 2. Library of agents reused between projects
 3. Live approvals (--permission-prompt-tool), global "Live activity" feed
